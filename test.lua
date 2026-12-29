@@ -498,15 +498,77 @@ local TeleportLocations = {
     { Title = "Base 32",    Pos = Vector3.new(-40.724998474121094, 869.5912475585938, 316.20001220703125) },
 }
 
-for _, entry in ipairs(TeleportLocations) do
-    Telep:AddButton({
-        Title = entry.Title,
-        Callback = function()
-            if not teleportToWorldPos(entry.Pos) then
-                warn("[TribalHub] Teleport sikertelen:", entry.Title)
+local function buildTeleportGrid(tab, locations, columns)
+    columns = columns or 3
+    local created = {}
+
+    for i, entry in ipairs(locations) do
+        local btn = tab:AddButton({
+            Title = entry.Title,
+            Callback = function()
+                if not teleportToWorldPos(entry.Pos) then
+                    warn("[TribalHub] Teleport sikertelen:", entry.Title)
+                end
+            end
+        })
+        table.insert(created, btn)
+    end
+
+    task.defer(function()
+        task.wait(0.05)
+        local container
+        local firstBtn = created[1]
+        local candidate = firstBtn and (firstBtn.Root or firstBtn.Frame or firstBtn.Instance)
+
+        if typeof(candidate) == "Instance" and candidate.Parent then
+            container = candidate.Parent
+        else
+            for _, gui in ipairs({ game:GetService("CoreGui"), player:FindFirstChildOfClass("PlayerGui") }) do
+                if gui then
+                    for _, desc in ipairs(gui:GetDescendants()) do
+                        if desc:IsA("ScrollingFrame") and desc:FindFirstChild("Base 1", true) then
+                            container = desc
+                            break
+                        end
+                    end
+                end
+                if container then break end
             end
         end
-    })
+
+        if not container then return end
+
+        -- Explicit LayoutOrder a Fluent által létrehozott elemeken
+        local items = {}
+        for _, child in ipairs(container:GetChildren()) do
+            if child:IsA("GuiObject") and not child:IsA("UIGridLayout") and not child:IsA("UIListLayout") then
+                table.insert(items, child)
+            end
+        end
+        table.sort(items, function(a, b)
+            return a.AbsolutePosition.Y == b.AbsolutePosition.Y and a.AbsolutePosition.X < b.AbsolutePosition.X
+                or a.AbsolutePosition.Y < b.AbsolutePosition.Y
+        end)
+        for i, item in ipairs(items) do
+            item.LayoutOrder = i
+        end
+
+        local oldList = container:FindFirstChildOfClass("UIListLayout")
+        if oldList then oldList:Destroy() end
+
+        local grid = container:FindFirstChildOfClass("UIGridLayout") or Instance.new("UIGridLayout")
+        grid.CellSize = UDim2.new(1 / columns, -8, 0, 34)
+        grid.CellPadding = UDim2.fromOffset(6, 6)
+        grid.SortOrder = Enum.SortOrder.LayoutOrder
+        grid.Parent = container
+
+        if container:IsA("ScrollingFrame") then
+            local rows = math.ceil(#locations / columns)
+            container.CanvasSize = UDim2.new(0, 0, 0, rows * 42 + 16)
+        end
+    end)
 end
+
+buildTeleportGrid(Telep, TeleportLocations, 3)
 
 Window:SelectTab(1)
