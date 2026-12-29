@@ -17,7 +17,8 @@ local Window = Fluent:CreateWindow({
 })
 
 local Tabs = {
-    Main = Window:AddTab({ Title = "Universal", Icon = "" })
+    Main = Window:AddTab({ Title = "Universal", Icon = "" }),
+    Steal = Window:AddTab({ Title = "Steal TP", Icon = "" })
 }
 
 local Section = Tabs.Main:AddSection("Character")
@@ -440,6 +441,72 @@ task.defer(function()
     loadLocalConfig(true)
 end)
 
-Window:SelectTab(1)
+local Telep = Tabs.Steal:AddSection("World Teleport")
+
+local function teleportToWorldPos(pos: Vector3, lookAt: Vector3?)
+    local char = player.Character
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    if not root then return false end
+
+    local safePos = pos + Vector3.new(0, 2, 0)
+    local targetCf = lookAt and CFrame.lookAt(safePos, lookAt) or CFrame.new(safePos)
+
+    root.AssemblyLinearVelocity = Vector3.zero
+    root.AssemblyAngularVelocity = Vector3.zero
+
+    if char.PrimaryPart then
+        char:PivotTo(targetCf)
+    else
+        root.CFrame = targetCf
+    end
+    return true
+end
+
+local TeleportLocations = {
+    { Title = "Safe Place", Pos = Vector3.new(-23.496551513671875, 0.0000013113021850585938, 35.510963439941406) },
+    { Title = "Base 1",     Pos = Vector3.new(40.725, 3.46, 69) },
+    { Title = "Base 2",     Pos = Vector3.new(-40.724998474121094, 3.4600000381469727, 101) },
+    { Title = "Base 3",     Pos = Vector3.new(40.724998474121094, 3.4600000381469727, 143) },
+    { Title = "Base 4",     Pos = Vector3.new(-40.724998474121094, 3.4600000381469727, 175) },
+    { Title = "Base 5",     Pos = Vector3.new(40.724998474121094, 3.4600000381469727, 217) },
+    { Title = "Base 6",     Pos = Vector3.new(-40.724998474121094, 3.4600000381469727, 249) },
+    { Title = "Base 7",     Pos = Vector3.new(40.724998474121094, 128.28509521484375, 136.20001220703125) },
+    { Title = "Base 8",     Pos = Vector3.new(-40.724998474121094, 128.28509521484375, 168.20001220703125) },
+    { Title = "Base 9",     Pos = Vector3.new(40.724998474121094, 128.28509521484375, 210.20001220703125) },
+    { Title = "Base 10",    Pos = Vector3.new(-40.724998474121094, 128.28509521484375, 242.20001220703125) },
+    { Title = "Base 11",    Pos = Vector3.new(40.724998474121094, 128.28509521484375, 284.20001220703125) },
+    { Title = "Base 12",    Pos = Vector3.new(-40.724998474121094, 128.28121948242188, 316.20001220703125) },
+    { Title = "Base 13",    Pos = Vector3.new(40.724998474121094, 277.7320556640625, 136.20001220703125) },
+    { Title = "Base 14",    Pos = Vector3.new(-40.724998474121094, 277.7320556640625, 168.20001220703125) },
+    { Title = "Base 15",    Pos = Vector3.new(66.5, 289.1966552734375, 226.20001220703125) },
+    { Title = "Base 16",    Pos = Vector3.new(-40.724998474121094, 277.7320556640625, 242.20001220703125) },
+    { Title = "Base 17",    Pos = Vector3.new(40.724998474121094, 277.7320556640625, 284.20001220703125) },
+    { Title = "Base 18",    Pos = Vector3.new(-40.724998474121094, 277.7281799316406, 316.20001220703125) },
+    { Title = "Base 19",    Pos = Vector3.new(40.724998474121094, 482.7897644042969, 136.20001220703125) },
+    { Title = "Base 20",    Pos = Vector3.new(-66.5, 494.1971130371094, 152.20001220703125) },
+    { Title = "Base 21",    Pos = Vector3.new(40.724998474121094, 482.7897644042969, 210.20001220703125) },
+    { Title = "Base 22",    Pos = Vector3.new(-40.724998474121094, 482.7897644042969, 242.20001220703125) },
+    { Title = "Base 23",    Pos = Vector3.new(40.724998474121094, 482.7897644042969, 284.20001220703125) },
+    { Title = "Base 24",    Pos = Vector3.new(-40.724998474121094, 482.785888671875, 316.20001220703125) },
+    { Title = "Base 25",    Pos = Vector3.new(40.724998474121094, 681.7161254882812, 136.20001220703125) },
+    { Title = "Base 26",    Pos = Vector3.new(-40.724998474121094, 681.7161254882812, 168.20001220703125) },
+    { Title = "Base 27",    Pos = Vector3.new(40.724998474121094, 681.7161254882812, 210.20001220703125) },
+    { Title = "Base 28",    Pos = Vector3.new(-40.724998474121094, 681.7161254882812, 242.20001220703125) },
+    { Title = "Base 29",    Pos = Vector3.new(40.724998474121094, 681.7161254882812, 284.20001220703125) },
+    { Title = "Base 30",    Pos = Vector3.new(-40.724998474121094, 681.7122802734375, 316.20001220703125) },
+    { Title = "Base 31",    Pos = Vector3.new(67.93293762207031, 881.1901245117188, 300.0733947753906) },
+    { Title = "Base 32",    Pos = Vector3.new(-40.724998474121094, 869.5912475585938, 316.20001220703125) },
+}
+
+for _, entry in ipairs(TeleportLocations) do
+    Telep:AddButton({
+        Title = entry.Title,
+        Callback = function()
+            if not teleportToWorldPos(entry.Pos) then
+                warn("[TribalHub] Teleport sikertelen:", entry.Title)
+            end
+        end
+    })
+end
 
 Window:SelectTab(1)
