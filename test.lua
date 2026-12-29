@@ -292,33 +292,30 @@ Section:AddToggle("InfiniteJump", {
     end
 })
 
-local SaveManager = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/Addons/SaveManager.lua"))()
-local InterfaceManager = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/Addons/InterfaceManager.lua"))()
+local okConfig, errConfig = pcall(function()
+    local base = "https://github.com/dawid-scripts/Fluent/releases/latest/download/Addons/"
+    local SaveManager = loadstring(game:HttpGet(base .. "SaveManager.lua"))()
+    local InterfaceManager = loadstring(game:HttpGet(base .. "InterfaceManager.lua"))()
 
-Tabs.Settings = Window:AddTab({ Title = "Config", Icon = "settings" })
+    Tabs.Settings = Window:AddTab({ Title = "Config", Icon = "" })
 
-SaveManager:SetLibrary(Fluent)
-InterfaceManager:SetLibrary(Fluent)
+    SaveManager:SetLibrary(Fluent)
+    InterfaceManager:SetLibrary(Fluent)
 
--- Ne mentse a Fluent témát a configba, azt az InterfaceManager kezeli
-SaveManager:IgnoreThemeSettings()
-SaveManager:SetIgnoreIndexes({})
+    SaveManager:IgnoreThemeSettings()
+    SaveManager:SetIgnoreIndexes({})
 
--- Külön mappa a TribalHub-nak az executor workspace-ében
-InterfaceManager:SetFolder("TribalHub")
-SaveManager:SetFolder("TribalHub/configs")
+    InterfaceManager:SetFolder("TribalHub")
+    SaveManager:SetFolder("TribalHub/configs")
 
-InterfaceManager:BuildInterfaceSection(Tabs.Settings)
-SaveManager:BuildConfigSection(Tabs.Settings)
+    InterfaceManager:BuildInterfaceSection(Tabs.Settings)
+    SaveManager:BuildConfigSection(Tabs.Settings)
 
--- Ha létezik autoload config, automatikusan betölti
-SaveManager:LoadAutoloadConfig()
+    SaveManager:LoadAutoloadConfig()
+end)
 
--- A test.lua VÉGÉRE (az összes Slider/Toggle után, a Window:SelectTab(1) elé):
-if SaveManager and SaveManager.LoadAutoloadConfig then
-    pcall(function()
-        SaveManager:LoadAutoloadConfig()
-    end)
+if not okConfig then
+    warn("[TribalHub] ConfigManager hiba:", errConfig)
 end
 
 Window:SelectTab(1)
