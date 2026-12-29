@@ -292,30 +292,154 @@ Section:AddToggle("InfiniteJump", {
     end
 })
 
-local okConfig, errConfig = pcall(function()
-    local base = "https://github.com/dawid-scripts/Fluent/releases/latest/download/Addons/"
-    local SaveManager = loadstring(game:HttpGet(base .. "SaveManager.lua"))()
-    local InterfaceManager = loadstring(game:HttpGet(base .. "InterfaceManager.lua"))()
+local HttpService = game:GetService("HttpService")
+local CONFIG_FILE = "TribalHub_config.json"
 
-    Tabs.Settings = Window:AddTab({ Title = "Config", Icon = "" })
+local canSaveLocal = (type(writefile) == "function") and (type(readfile) == "function") and (type(isfile) == "function")
 
-    SaveManager:SetLibrary(Fluent)
-    InterfaceManager:SetLibrary(Fluent)
+local function setFluentOption(id, value)
+    local opts = Fluent and Fluent.Options
+    local item = opts and opts[id]
+    if item and type(item.SetValue) == "function" then
+        pcall(function()
+            item:SetValue(value)
+        end)
+    end
+end
 
-    SaveManager:IgnoreThemeSettings()
-    SaveManager:SetIgnoreIndexes({})
+local function collectConfig()
+    return {
+        RollSpeedSlider = walkSpeedValue,
+        turnonspeed = setSpeedActive,
+        CFrameSlider = cframeMultiplier,
+        CFrameToggle = cframeSpeedActive,
+        StepSizeToggle = stepActive,
+        NoclipToggle = noclipActive,
+        InstantPromptToggle = promptBypassActive,
+        UppwardSpeedSlider = upwardSpeed,
+        InfiniteJump = infJumpActive,
+    }
+end
 
-    InterfaceManager:SetFolder("TribalHub")
-    SaveManager:SetFolder("TribalHub/configs")
+local function applyConfig(data)
+    if type(data) ~= "table" then return end
 
-    InterfaceManager:BuildInterfaceSection(Tabs.Settings)
-    SaveManager:BuildConfigSection(Tabs.Settings)
+    if type(data.RollSpeedSlider) == "number" then
+        walkSpeedValue = data.RollSpeedSlider
+        setFluentOption("RollSpeedSlider", walkSpeedValue)
+    end
+    if type(data.CFrameSlider) == "number" then
+        cframeMultiplier = data.CFrameSlider
+        setFluentOption("CFrameSlider", cframeMultiplier)
+    end
+    if type(data.UppwardSpeedSlider) == "number" then
+        upwardSpeed = data.UppwardSpeedSlider
+        setFluentOption("UppwardSpeedSlider", upwardSpeed)
+    end
 
-    SaveManager:LoadAutoloadConfig()
+    local toggles = {
+        "turnonspeed",
+        "CFrameToggle",
+        "StepSizeToggle",
+        "NoclipToggle",
+        "InstantPromptToggle",
+        "InfiniteJump",
+    }
+    for _, key in ipairs(toggles) do
+        if type(data[key]) == "boolean" then
+            setFluentOption(key, data[key])
+        end
+    end
+
+    if setSpeedActive and player.Character then
+        local hum = player.Character:FindFirstChildOfClass("Humanoid")
+        if hum then hum.WalkSpeed = walkSpeedValue end
+    end
+end
+
+local function saveLocalConfig()
+    if not canSaveLocal then
+        warn("[TribalHub] Az executor nem támogatja a writefile/readfile/isfile fájlkezelést.")
+        return false
+    end
+    local ok, encoded = pcall(function()
+        return HttpService:JSONEncode(collectConfig())
+    end)
+    if not ok then
+        warn("[TribalHub] JSON encode hiba:", encoded)
+        return false
+    end
+    local wrote, writeErr = pcall(function()
+        writefile(CONFIG_FILE, encoded)
+    end)
+    if not wrote then
+        warn("[TribalHub] Config mentési hiba:", writeErr)
+        return false
+    end
+    print("[TribalHub] Config elmentve a gép workspace mappájába:", CONFIG_FILE)
+    return true
+end
+
+local function loadLocalConfig(silent)
+    if not canSaveLocal then
+        if not silent then
+            warn("[TribalHub] Az executor nem támogatja a fájlolvasást.")
+        end
+        return false
+    end
+    local exists, isFileRes = pcall(function()
+        return isfile(CONFIG_FILE)
+    end)
+    if not exists or not isFileRes then
+        if not silent then
+            warn("[TribalHub] Nincs mentett config fájl:", CONFIG_FILE)
+        end
+        return false
+    end
+    local okRead, raw = pcall(function()
+        return readfile(CONFIG_FILE)
+    end)
+    if not okRead or type(raw) ~= "string" then
+        warn("[TribalHub] Config olvasási hiba:", raw)
+        return false
+    end
+    local okDecode, decoded = pcall(function()
+        return HttpService:JSONDecode(raw)
+    end)
+    if not okDecode or type(decoded) ~= "table" then
+        warn("[TribalHub] JSON decode hiba:", decoded)
+        return false
+    end
+    applyConfig(decoded)
+    if not silent then
+        print("[TribalHub] Config betöltve:", CONFIG_FILE)
+    end
+    return true
+end
+
+local ConfigTab = Tabs.Settings or Window:AddTab({ Title = "Config", Icon = "" })
+local ConfigSection = ConfigTab:AddSection("Local Machine Config")
+
+ConfigSection:AddButton({
+    Title = "Save Config",
+    Callback = function()
+        saveLocalConfig()
+    end
+})
+
+ConfigSection:AddButton({
+    Title = "Load Config",
+    Callback = function()
+        loadLocalConfig(false)
+    end
+})
+
+-- Automatikus betöltés a mentett gépről a UI elemek felépítése után
+task.defer(function()
+    task.wait(0.2)
+    loadLocalConfig(true)
 end)
 
-if not okConfig then
-    warn("[TribalHub] ConfigManager hiba:", errConfig)
-end
+Window:SelectTab(1)
 
 Window:SelectTab(1)
