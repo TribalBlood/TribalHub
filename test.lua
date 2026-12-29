@@ -292,8 +292,6 @@ Section:AddToggle("InfiniteJump", {
     end
 })
 
-Window:SelectTab(1)
-
 local SaveManager = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/Addons/SaveManager.lua"))()
 local InterfaceManager = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/Addons/InterfaceManager.lua"))()
 
@@ -315,3 +313,12 @@ SaveManager:BuildConfigSection(Tabs.Settings)
 
 -- Ha létezik autoload config, automatikusan betölti
 SaveManager:LoadAutoloadConfig()
+
+-- A test.lua VÉGÉRE (az összes Slider/Toggle után, a Window:SelectTab(1) elé):
+if SaveManager and SaveManager.LoadAutoloadConfig then
+    pcall(function()
+        SaveManager:LoadAutoloadConfig()
+    end)
+end
+
+Window:SelectTab(1)
