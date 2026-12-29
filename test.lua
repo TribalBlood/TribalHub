@@ -20,6 +20,28 @@ local Tabs = {
     Main = Window:AddTab({ Title = "Universal", Icon = "" })
 }
 
+local SaveManager = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/Addons/SaveManager.lua"))()
+local InterfaceManager = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/releases/latest/download/Addons/InterfaceManager.lua"))()
+
+Tabs.Settings = Window:AddTab({ Title = "Config", Icon = "settings" })
+
+SaveManager:SetLibrary(Fluent)
+InterfaceManager:SetLibrary(Fluent)
+
+-- Ne mentse a Fluent témát a configba, azt az InterfaceManager kezeli
+SaveManager:IgnoreThemeSettings()
+SaveManager:SetIgnoreIndexes({})
+
+-- Külön mappa a TribalHub-nak az executor workspace-ében
+InterfaceManager:SetFolder("TribalHub")
+SaveManager:SetFolder("TribalHub/configs")
+
+InterfaceManager:BuildInterfaceSection(Tabs.Settings)
+SaveManager:BuildConfigSection(Tabs.Settings)
+
+-- Ha létezik autoload config, automatikusan betölti
+SaveManager:LoadAutoloadConfig()
+
 local Section = Tabs.Main:AddSection("Character")
 
 -- BEÁLLÍTÁSOK ÉS VÁLTOZÓK
