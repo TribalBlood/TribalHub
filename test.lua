@@ -8,7 +8,7 @@ local Fluent = loadstring(game:HttpGet("https://github.com/dawid-scripts/Fluent/
 
 local Window = Fluent:CreateWindow({
     Title = "🎩 TribalHub",
-    SubTitle = "by TribalBácsi 🎩",
+    SubTitle = "by TribalBácsi 🎩 - Github Version 12/30 4:53",
     TabWidth = 160,
     Size = UDim2.fromOffset(580, 460),
     Acrylic = false,
@@ -18,7 +18,10 @@ local Window = Fluent:CreateWindow({
 
 local Tabs = {
     Main = Window:AddTab({ Title = "Universal", Icon = "" }),
-    Steal = Window:AddTab({ Title = "Steal TP", Icon = "" })
+    Steal = Window:AddTab({ Title = "Steal TP", Icon = "" }),
+    if game.PlaceId == 117487145954454 then
+    Wake = Window:AddTab({ Title = "Dont Wake", Icon = "" })
+    end
 }
 
 local Section = Tabs.Main:AddSection("Character")
@@ -570,5 +573,106 @@ local function buildTeleportGrid(tab, locations, columns)
 end
 
 buildTeleportGrid(Telep, TeleportLocations, 3)
+
+if game.PlaceId == 117487145954454 then
+local Wakey = Tabs.Wake:AddSection("World")
+
+local espConn
+local hlFolder
+local bbFolder
+
+local function clearESP()
+	if espConn then espConn:Disconnect() espConn = nil end
+	if hlFolder then hlFolder:Destroy() hlFolder = nil end
+	if bbFolder then bbFolder:Destroy() bbFolder = nil end
+end
+
+local function getPos(inst)
+	if not inst or not inst.Parent then return nil end
+	if inst:IsA("BasePart") then return inst.Position end
+	if inst:IsA("Model") then return inst:GetPivot().Position end
+	local p = inst:FindFirstChildWhichIsA("BasePart", true)
+	return p and p.Position or nil
+end
+
+local function makeESP(inst, color)
+	if not inst then return nil end
+	local adornee = inst:IsA("Model") and (inst.PrimaryPart or inst:FindFirstChildWhichIsA("BasePart", true) or inst) or inst
+
+	local hl = Instance.new("Highlight")
+	hl.Adornee = inst
+	hl.FillColor = Color3.fromRGB(255, 230, 0)
+	hl.FillTransparency = 0.65
+	hl.OutlineColor = color
+	hl.OutlineTransparency = 0
+	hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	hl.Parent = hlFolder
+
+	local bb = Instance.new("BillboardGui")
+	bb.Adornee = adornee
+	bb.Size = UDim2.fromOffset(145, 30)
+	bb.StudsOffset = Vector3.new(0, 3.5, 0)
+	bb.AlwaysOnTop = true
+	bb.Parent = bbFolder
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 0.3
+	lbl.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+	lbl.TextColor3 = color
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextSize = 14
+	lbl.Text = inst.Name
+	lbl.Parent = bb
+
+	return { inst = inst, lbl = lbl }
+end
+
+local function toggleESP(state)
+	clearESP()
+	if not state then return end
+
+	local parents = workspace:FindFirstChild("parents") or workspace:FindFirstChild("Parents")
+	if not parents then
+		warn("[ESP] Nincs parents mappa a workspace-ben")
+		return
+	end
+
+	local guiParent = (pcall(function() return game:GetService("CoreGui"):GetChildren() end) and game:GetService("CoreGui"))
+		or player:WaitForChild("PlayerGui")
+
+	hlFolder = Instance.new("Folder")
+	hlFolder.Name = "Tribal_HL"
+	hlFolder.Parent = workspace
+
+	bbFolder = Instance.new("Folder")
+	bbFolder.Name = "Tribal_BB"
+	bbFolder.Parent = guiParent
+
+	local items = {}
+	local dad = makeESP(parents:FindFirstChild("Dad"), Color3.fromRGB(0, 170, 255))
+	local mom = makeESP(parents:FindFirstChild("Mom"), Color3.fromRGB(255, 105, 180))
+	if dad then table.insert(items, dad) end
+	if mom then table.insert(items, mom) end
+
+	espConn = RunService.RenderStepped:Connect(function()
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not root then return end
+		for _, item in ipairs(items) do
+			local pos = getPos(item.inst)
+			if pos then
+				local d = (root.Position - pos).Magnitude * 0.28
+				item.lbl.Text = string.format("%s | %.1f m", item.inst.Name, d)
+			end
+		end
+	end)
+end
+
+Wakey:AddToggle("ParentESP", {
+	Title = "Dad / Mom ESP",
+	Default = false,
+	Callback = toggleESP
+})
+end
 
 Window:SelectTab(1)
