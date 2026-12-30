@@ -19,9 +19,7 @@ local Window = Fluent:CreateWindow({
 local Tabs = {
     Main = Window:AddTab({ Title = "Universal", Icon = "" }),
     Steal = Window:AddTab({ Title = "Steal TP", Icon = "" }),
-    if game.PlaceId == 117487145954454 then
     Wake = Window:AddTab({ Title = "Dont Wake", Icon = "" })
-    end
 }
 
 local Section = Tabs.Main:AddSection("Character")
@@ -574,7 +572,6 @@ end
 
 buildTeleportGrid(Telep, TeleportLocations, 3)
 
-if game.PlaceId == 117487145954454 then
 local Wakey = Tabs.Wake:AddSection("World")
 
 local espConn
@@ -673,6 +670,5 @@ Wakey:AddToggle("ParentESP", {
 	Default = false,
 	Callback = toggleESP
 })
-end
 
 Window:SelectTab(1)
